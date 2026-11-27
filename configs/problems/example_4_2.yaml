@@ -1,0 +1,7 @@
+dimensions: [100, 200, 500, 1000]
+# Hai, Doan and Manh (2026), EG rows in Table 1.
+paper_table_1:
+  100: {iterations: 108, reported_time_s: 0.00683, final_error: 9.9051e-7}
+  200: {iterations: 112, reported_time_s: 0.00607, final_error: 9.2613e-7}
+  500: {iterations: 116, reported_time_s: 0.01824, final_error: 9.4741e-7}
+  1000: {iterations: 119, reported_time_s: 0.09292, final_error: 9.4976e-7}
