@@ -5,3 +5,10 @@ paper_table_1:
   200: {iterations: 112, reported_time_s: 0.00607, final_error: 9.2613e-7}
   500: {iterations: 116, reported_time_s: 0.01824, final_error: 9.4741e-7}
   1000: {iterations: 119, reported_time_s: 0.09292, final_error: 9.4976e-7}
+
+# Konnov rows from the same table.
+paper_table_1_konnov:
+  100: {iterations: 12, reported_time_s: 0.00771, final_error: 3.8629e-7}
+  200: {iterations: 12, reported_time_s: 0.00425, final_error: 5.4626e-7}
+  500: {iterations: 12, reported_time_s: 0.01162, final_error: 8.6369e-7}
+  1000: {iterations: 13, reported_time_s: 0.02827, final_error: 5.3954e-7}

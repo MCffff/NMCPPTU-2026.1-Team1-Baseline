@@ -15,10 +15,13 @@ class SolverResult:
     operator_calls: int
     projection_calls: int
     final_violation: float
+    lmo_calls: int = 0
+    line_search_trials: int = 0
 
     @property
     def iterations(self) -> int:
-        return len(self.history) - 1
+        """Completed updates, even when only some updates are recorded."""
+        return int(self.history[-1]["iteration"]) if self.history else -1
 
     @property
     def final_error(self) -> float:
