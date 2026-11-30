@@ -1,9 +1,7 @@
-import csv
-
 import numpy as np
 import pytest
 
-from experiments.run_example_4_2 import main
+from experiments.run_example_4_2 import main, read_csv
 from src.algorithms.base_solver import SolverResult
 from src.algorithms.konnov_2001 import KonnovConfig, solve_konnov
 from src.problems.base_vip import Problem
@@ -141,8 +139,7 @@ def test_strict_example42_regression_with_sparse_history(n, updates, error, call
 def test_example42_runner_labels_calibration_and_keeps_eg_outputs_separate(tmp_path):
     assert main(["--method", "konnov", "--variant", "calibrated", "--output-dir", str(tmp_path)]) == 0
     table = tmp_path / "tables/konnov_example42_calibrated.csv"
-    with table.open(encoding="utf-8", newline="") as stream:
-        rows = list(csv.DictReader(stream))
+    rows = read_csv(table)
     assert [int(row["iterations"]) for row in rows] == [12, 12, 12, 13]
     assert all(row["status"] == "converged" and row["variant"] == "calibrated" for row in rows)
     assert (tmp_path / "tables/konnov_example42_calibrated_history.csv").exists()
@@ -151,10 +148,9 @@ def test_example42_runner_labels_calibration_and_keeps_eg_outputs_separate(tmp_p
 
 def test_example42_canonical_comparison_includes_both_konnov_histories(tmp_path):
     assert main(["--method", "konnov", "--output-dir", str(tmp_path)]) == 0
-    with (tmp_path / "tables/konnov_example42.csv").open(encoding="utf-8", newline="") as stream:
-        rows = list(csv.DictReader(stream))
-    with (tmp_path / "tables/konnov_example42_history.csv").open(encoding="utf-8", newline="") as stream:
-        history = list(csv.DictReader(stream))
+    tables = tmp_path / "tables"
+    rows = read_csv(tables / "konnov_example42.csv")
+    history = read_csv(tables / "konnov_example42_history.csv")
     assert {row["algorithm"] for row in rows} == {"Konnov (2001)", "Konnov (calibrated)"}
     assert [int(row["iterations"]) for row in rows] == [33, 32, 36, 36, 12, 12, 12, 13]
     for row in rows:
@@ -217,9 +213,9 @@ def test_example42_benchmark_preserves_all_timings_and_plots_nearest_median_runs
     monkeypatch.setattr(runner, "verify_benchmark_threads", lambda: None)
     assert runner.main(["--benchmark", "--output-dir", str(tmp_path)]) == 0
     tables = tmp_path / "tables"
-    summaries = runner.read_csv(tables / "example42_benchmark.csv")
-    samples = runner.read_csv(tables / "example42_benchmark_runs.csv")
-    history = runner.read_csv(tables / "example42_benchmark_history.csv")
+    summaries = read_csv(tables / "example42_benchmark.csv")
+    samples = read_csv(tables / "example42_benchmark_runs.csv")
+    history = read_csv(tables / "example42_benchmark_history.csv")
     assert len(summaries) == 12 and len(samples) == 120
     assert {row["dimension"] for row in history} == {"500"}
 

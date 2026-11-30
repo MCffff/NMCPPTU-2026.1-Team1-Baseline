@@ -21,9 +21,9 @@ def plot_example43(history_path, figures_dir, n, seed, main_tol):
         raise ValueError("the history is missing the main tolerance run")
     curves = []
     for tol in sorted(histories, key=lambda tol: tol != main_tol):
-        main = tol == main_tol
-        label = f"Konnov, tol = {tol:.0e} ({'main' if main else 'supplementary'})"
-        style = {"color": "forestgreen"} if main else {
+        is_main = tol == main_tol
+        label = f"Konnov, tol = {tol:.0e} ({'main' if is_main else 'supplementary'})"
+        style = {"color": "forestgreen"} if is_main else {
             "color": "0.5", "linestyle": ":", "zorder": 1.8,
         }
         curves.append((label, histories[tol], style))

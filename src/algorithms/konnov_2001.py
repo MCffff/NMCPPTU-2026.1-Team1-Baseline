@@ -70,7 +70,7 @@ def solve_konnov(problem: Problem, config: KonnovConfig | None = None) -> Solver
     with np.errstate(over="raise", invalid="raise"):
         while iteration < config.max_iter and error > config.tol:
             try:
-                # (1.94) Linear minimization with T_k=0.
+                # (1.94) Box linear minimization.
                 gu = evaluate(u)
                 lmo_calls += 1
                 z = box_lmo(box, gu, u)

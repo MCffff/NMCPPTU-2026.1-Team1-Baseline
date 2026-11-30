@@ -199,15 +199,15 @@ def main(argv=None):
     parser.add_argument("--variant", choices=KONNOV_LABELS, help="run one Konnov configuration in isolation")
     parser.add_argument("--plot-only", action="store_true", help="plot from saved histories")
     args = parser.parse_args(argv)
-    if args.benchmark and args.variant is not None:
-        parser.error("--benchmark uses both Konnov configurations")
-    if args.method == "eg" and args.variant not in (None, "strict"):
-        parser.error("--variant applies only to Konnov")
+    if args.variant is not None and args.method != "konnov":
+        parser.error("--variant requires --method konnov")
 
     tables, figures = args.output_dir / "tables", args.output_dir / "figures"
-    if args.benchmark:
+    if args.benchmark or args.method == "eg":
         settings = yaml.safe_load((CONFIGS / "algorithms/extragradient.yaml").read_text(encoding="utf-8"))
         eg_config = EGConfig(**settings)
+
+    if args.benchmark:
         if not args.plot_only:
             run_benchmark(tables, eg_config)
         plot_baselines(read_csv(tables / "example42_benchmark_history.csv"), figures, eg_config.tol,
@@ -224,8 +224,7 @@ def main(argv=None):
         stem = "konnov_example42" if combined else f"konnov_example42_{args.variant}"
         title = f"{KONNOV_LABELS[args.variant]}, Example 4.2" if not combined else ""
     else:
-        settings = yaml.safe_load((CONFIGS / "algorithms/extragradient.yaml").read_text(encoding="utf-8"))
-        configs = [(None, EGConfig(**settings))]
+        configs = [(None, eg_config)]
         solve = solve_eg
         reference = "paper_table_1"
         stem = "eg_example42"
