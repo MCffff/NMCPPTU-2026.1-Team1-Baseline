@@ -207,3 +207,46 @@ def test_example43_plot_only_uses_natural_log_and_highlights_main_tolerance(tmp_
             ([0, 2], [0, log(1e-5)], "linear"),
         ],
     }
+
+
+def test_example42_benchmark_preserves_all_timings_and_plots_nearest_median_runs(tmp_path, monkeypatch):
+    from statistics import median, quantiles
+
+    from experiments import run_example_4_2 as runner
+
+    monkeypatch.setattr(runner, "verify_benchmark_threads", lambda: None)
+    assert runner.main(["--benchmark", "--output-dir", str(tmp_path)]) == 0
+    tables = tmp_path / "tables"
+    summaries = runner.read_csv(tables / "example42_benchmark.csv")
+    samples = runner.read_csv(tables / "example42_benchmark_runs.csv")
+    history = runner.read_csv(tables / "example42_benchmark_history.csv")
+    assert len(summaries) == 12 and len(samples) == 120
+    assert {row["dimension"] for row in history} == {"500"}
+
+    for n in {"100", "200", "500", "1000"}:
+        for run in map(str, range(1, 11)):
+            round_samples = [row for row in samples if (row["dimension"], row["run"]) == (n, run)]
+            assert {row["position"] for row in round_samples} == {"1", "2", "3"}
+            assert len({row["algorithm"] for row in round_samples}) == 3
+    for row in summaries:
+        assert (row["warmups"], row["runs"]) == ("2", "10")
+        n, algorithm = row["dimension"], row["algorithm"]
+        runs = [run for run in samples if (run["dimension"], run["algorithm"]) == (n, algorithm)]
+        assert len(runs) == 10 and {run["position"] for run in runs} == {"1", "2", "3"}
+        times = [float(run["wall_time_s"]) for run in runs]
+        midpoint = median(times)
+        q1, _, q3 = quantiles(times, n=4, method="inclusive")
+        assert float(row["median_wall_time_s"]) == midpoint
+        assert (float(row["q1_wall_time_s"]), float(row["q3_wall_time_s"])) == (q1, q3)
+        chosen = min(runs, key=lambda run: abs(float(run["wall_time_s"]) - midpoint))
+        assert row["representative_run"] == chosen["run"]
+        assert row["representative_wall_time_s"] == chosen["wall_time_s"]
+        if n == "500":
+            trace = [point for point in history if point["algorithm"] == algorithm]
+            assert {point["run"] for point in trace} == {chosen["run"]}
+            assert trace[-1]["elapsed_wall_s"] == row["representative_trace_end_s"]
+            assert trace[-1]["error_l2"] == row["final_error"]
+
+    assert {path.name for path in (tmp_path / "figures").glob("*.png")} == {
+        "example42_benchmark_n500_error_vs_iteration.png", "example42_benchmark_n500_error_vs_time.png",
+    }

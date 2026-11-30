@@ -33,11 +33,11 @@ The Example 4.2 runner defaults to EG. With `--method konnov` it records both Ko
 Use the plot-only commands to refresh the figures from the saved histories.
 
 ```sh
-python -m experiments.run_example_4_2 --method konnov --plot-only
+python -m experiments.run_example_4_2 --benchmark --plot-only
 python -m experiments.run_example_4_3 --plot-only
 ```
 
-- **Example 4.2.** At tolerance 1e-6, strict Konnov takes **33, 32, 36, 36** updates at dimensions 100, 200, 500, 1000. Table 1 reports **12, 12, 12, 13**. The calibrated setting (beta = 0.775, gamma = 1.575) matches those counts but gives different final errors and does not recover the Figure 2 trajectory. The combined plots for n = 500 show EG, Konnov (2001), and Konnov (calibrated) on semilog error axes. The time curves use wall-clock samples from separate runs. [Comparison table](results/tables/konnov_example42.csv) · [Both Konnov histories](results/tables/konnov_example42_history.csv) · [Baselines by iteration](results/figures/baselines_example42_n500_error_vs_iteration.png) · [Baselines by time](results/figures/baselines_example42_n500_error_vs_time.png).
+- **Example 4.2.** At tolerance 1e-6, strict Konnov takes **33, 32, 36, 36** updates at dimensions 100, 200, 500, 1000. Table 1 reports **12, 12, 12, 13**. The calibrated setting (beta = 0.775, gamma = 1.575) matches those counts but gives different final errors and does not recover the Figure 2 trajectory. The controlled benchmark below compares EG, Konnov (2001), and Konnov (calibrated) on semilog axes for n = 500. [Comparison table](results/tables/konnov_example42.csv) · [Both Konnov histories](results/tables/konnov_example42_history.csv).
 - **Example 4.3.** The independent 1,000-dimensional seed-42 instance takes **8,242** updates at the Table 2 tolerance of 1e-5 and **9,687** at the prose tolerance of 1e-6. The authors’ matrix and Konnov relaxation are unspecified. These runs assume gamma = 1. The [setup](configs/problems/example_4_3.yaml) pins the matrix SHA-256. Regeneration draws N and R with independent standard normal entries and D with uniform [1, 3] diagonal entries from NumPy's PCG64 seed 42. It forms N Nᵀ + (R − Rᵀ)/2 + D and scales its spectral norm to 10. Regeneration matched the archive byte for byte with NumPy 2.4.6 and single-threaded OpenBLAS. If your build produces a different hash, pass `--instance <path-to-example43_n1000_seed42.npz>` to load the verified research archive. Both figures plot the natural log of L2 error. The main curve uses 1e-5 and the supplementary curve uses 1e-6. [Strict table](results/tables/konnov_example43.csv) · [Strict history](results/tables/konnov_example43_history.csv) · [By update](results/figures/konnov_example43_error_vs_iteration.png) · [By time](results/figures/konnov_example43_error_vs_time.png).
 
 The earlier Example 4.2 audit found no projection displacement at any correction. A mapping satisfying the distance inequality to all feasible points fixes a feasible input, so changing that mapping alone cannot explain these runs. The lower-bound argument also applies to any exact LMO minimizer, including ties. For the stated affine operator G(u) = Q(u − u*), initialization, strict Armijo and correction equations, and a projection that does not increase distance to any feasible point, each completed correction satisfies
@@ -48,3 +48,20 @@ $$
 $$
 
 The spectral enclosure [3.64, 4.86] gives a factor of at least 0.42225 and at least **17, 17, 18, 18** completed updates to reach 1e-6. Under those assumptions and that counting convention, the published endpoints are incompatible with strict Method 1.5. The authors’ implementation details remain unresolved. The proof and detailed audit are preserved at research commit `87cf8d5`. [Source article](https://doi.org/10.1016/j.cnsns.2026.110854).
+
+## Controlled Example 4.2 benchmark
+
+Run from the repository root. Set the thread limits in the shell before starting Python.
+
+```powershell
+$env:OPENBLAS_NUM_THREADS = "1"
+$env:MKL_NUM_THREADS = "1"
+$env:OMP_NUM_THREADS = "1"
+python -m experiments.run_example_4_2 --benchmark
+```
+
+The runner shares one float64 problem per dimension across EG and both Konnov configurations. It rotates their order each round in one process, with two warm-ups and ten measured runs per configuration. Every solver records the initial point and each completed update. Timing wraps each solver call in `time.perf_counter()`, including line search and logging. Instance construction, validation across runs, printing, CSV output, and plotting happen outside the timed calls. The runner checks identical numerical results across all runs and reports the median and inclusive, linearly interpolated quartiles for the ten measured samples.
+
+The committed benchmark used CPython 3.11.0 and NumPy 2.4.6 on Windows with an Intel Core i7-13620H. The runner verified OpenBLAS 0.3.31.188.0 was using one thread with `threadpoolctl`. If `threadpoolctl` is unavailable, the runner checks the shell limits and reports that live verification is unavailable.
+
+Each n = 500 curve uses one actual measured run whose full-call time is closest to that configuration's median. The plot uses the original per-update timestamps. The final plotted timestamp measures through the last recorded update, and the representative run's full-call time also includes solver setup and return work. [Timing summary](results/tables/example42_benchmark.csv) · [All 120 measured samples](results/tables/example42_benchmark_runs.csv) · [Representative histories](results/tables/example42_benchmark_history.csv) · [Error by iteration](results/figures/example42_benchmark_n500_error_vs_iteration.png) · [Error by elapsed time](results/figures/example42_benchmark_n500_error_vs_time.png).
