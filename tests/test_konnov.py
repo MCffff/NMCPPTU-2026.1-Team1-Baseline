@@ -147,3 +147,63 @@ def test_example42_runner_labels_calibration_and_keeps_eg_outputs_separate(tmp_p
     assert all(row["status"] == "converged" and row["variant"] == "calibrated" for row in rows)
     assert (tmp_path / "tables/konnov_example42_calibrated_history.csv").exists()
     assert not (tmp_path / "tables/eg_example42.csv").exists()
+
+
+def test_example42_canonical_comparison_includes_both_konnov_histories(tmp_path):
+    assert main(["--method", "konnov", "--output-dir", str(tmp_path)]) == 0
+    with (tmp_path / "tables/konnov_example42.csv").open(encoding="utf-8", newline="") as stream:
+        rows = list(csv.DictReader(stream))
+    with (tmp_path / "tables/konnov_example42_history.csv").open(encoding="utf-8", newline="") as stream:
+        history = list(csv.DictReader(stream))
+    assert {row["algorithm"] for row in rows} == {"Konnov (2001)", "Konnov (calibrated)"}
+    assert [int(row["iterations"]) for row in rows] == [33, 32, 36, 36, 12, 12, 12, 13]
+    for row in rows:
+        trace = [point for point in history
+                 if (point["dimension"], point["variant"]) == (row["dimension"], row["variant"])]
+        assert [int(point["iteration"]) for point in trace] == list(range(int(row["iterations"]) + 1))
+        assert trace[-1]["error_l2"] == row["final_error"]
+    assert {path.name for path in (tmp_path / "figures").glob("*.png")} == {
+        "baselines_example42_n500_error_vs_iteration.png", "baselines_example42_n500_error_vs_time.png",
+    }
+
+
+def test_example43_plot_only_uses_natural_log_and_highlights_main_tolerance(tmp_path, monkeypatch):
+    from math import log
+
+    from matplotlib.axes import Axes
+
+    from experiments import run_example_4_3
+
+    tables = tmp_path / "tables"
+    tables.mkdir()
+    (tables / "konnov_example43_history.csv").write_text(
+        "tolerance,iteration,error_l2,elapsed_wall_s\n"
+        "1e-5,0,1.0,0.0\n1e-5,1,1e-5,2.0\n"
+        "1e-6,0,1.0,0.0\n1e-6,2,1e-6,3.0\n",
+        encoding="utf-8",
+    )
+
+    def unexpected_solve(*args, **kwargs):
+        pytest.fail("plot-only must not run the solver")
+
+    plots = {}
+    original_plot = Axes.plot
+
+    def record_plot(ax, x, y, **kwargs):
+        key = kwargs["label"]
+        plots.setdefault(key, []).append((list(x), list(y), ax.get_yscale()))
+        return original_plot(ax, x, y, **kwargs)
+
+    monkeypatch.setattr(run_example_4_3, "solve_konnov", unexpected_solve)
+    monkeypatch.setattr(Axes, "plot", record_plot)
+    assert run_example_4_3.main(["--plot-only", "--output-dir", str(tmp_path)]) == 0
+    assert plots == {
+        "Konnov, tol = 1e-06 (supplementary)": [
+            ([0, 2], [0, log(1e-6)], "linear"),
+            ([0, 3], [0, log(1e-6)], "linear"),
+        ],
+        "Konnov, tol = 1e-05 (main)": [
+            ([0, 1], [0, log(1e-5)], "linear"),
+            ([0, 2], [0, log(1e-5)], "linear"),
+        ],
+    }

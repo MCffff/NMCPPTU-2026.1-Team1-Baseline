@@ -1,26 +1,53 @@
 """Run strict Konnov on the preserved independent Example 4.3 instance."""
 
 import argparse
+from collections import defaultdict
 from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
 import yaml
 
-from experiments.run_example_4_2 import CONFIGS, plot_history, write_csv
+from experiments.run_example_4_2 import CONFIGS, plot_curves, read_csv, write_csv
 from src.algorithms.konnov_2001 import KonnovConfig, solve_konnov
 from src.problems.example_4_3 import example43, generate_matrix, matrix_sha256
+
+
+def plot_example43(history_path, figures_dir, n, seed, main_tol):
+    histories = defaultdict(list)
+    for row in read_csv(history_path):
+        histories[float(row["tolerance"])].append(row)
+    if main_tol not in histories:
+        raise ValueError("the history is missing the main tolerance run")
+    curves = []
+    for tol in sorted(histories, key=lambda tol: tol != main_tol):
+        main = tol == main_tol
+        label = f"Konnov, tol = {tol:.0e} ({'main' if main else 'supplementary'})"
+        style = {"color": "forestgreen"} if main else {
+            "color": "0.5", "linestyle": ":", "zorder": 1.8,
+        }
+        curves.append((label, histories[tol], style))
+    plot_curves(curves, figures_dir, main_tol, stem="konnov_example43",
+                title=f"Example 4.3, n = {n}, independent seed {seed}", natural_log=True)
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--instance", type=Path, help="saved NPZ containing M; otherwise regenerate from the seed")
     parser.add_argument("--output-dir", type=Path, default=Path("results"))
+    parser.add_argument("--plot-only", action="store_true", help="plot from the saved history")
     args = parser.parse_args(argv)
 
     setup = yaml.safe_load((CONFIGS / "problems/example_4_3.yaml").read_text(encoding="utf-8"))
-    settings = yaml.safe_load((CONFIGS / "algorithms/konnov_2001.yaml").read_text(encoding="utf-8"))
     n, seed = setup["dimension"], setup["seed"]
+    main_tol = setup["tolerances"][0]
+    tables, figures = args.output_dir / "tables", args.output_dir / "figures"
+    history_path = tables / "konnov_example43_history.csv"
+    if args.plot_only:
+        plot_example43(history_path, figures, n, seed, main_tol)
+        return 0
+
+    settings = yaml.safe_load((CONFIGS / "algorithms/konnov_2001.yaml").read_text(encoding="utf-8"))
     if args.instance is None:
         matrix = generate_matrix(n, seed)
     else:
@@ -35,7 +62,6 @@ def main(argv=None):
 
     problem = example43(matrix)
     strict = KonnovConfig(**settings["strict"])
-    main_tol = setup["tolerances"][0]
     summaries, history = [], []
     for tol in setup["tolerances"]:
         config = replace(strict, tol=tol, max_iter=setup["max_iter"], history_stride=setup["history_stride"])
@@ -54,14 +80,10 @@ def main(argv=None):
         history.extend({**identifiers, **row} for row in result.history)
         print(f"tol={tol:.0e}: {result.status}, {result.iterations} updates, final error {result.final_error:.4e}")
 
-    tables, figures = args.output_dir / "tables", args.output_dir / "figures"
     tables.mkdir(parents=True, exist_ok=True)
-    figures.mkdir(parents=True, exist_ok=True)
     write_csv(tables / "konnov_example43.csv", summaries)
-    history_path = tables / "konnov_example43_history.csv"
     write_csv(history_path, history)
-    plot_history(history_path, figures, main_tol, stem="konnov_example43",
-                 title=f"Konnov (strict), Example 4.3, independent seed {seed}", by_tolerance=True)
+    plot_example43(history_path, figures, n, seed, main_tol)
     return int(any(row["status"] != "converged" for row in summaries))
 
 

@@ -1,5 +1,0 @@
-dimension,method,variant,iterations,final_error,wall_time_s,operator_calls,projection_calls,status,final_violation,paper_iterations,paper_final_error,paper_reported_time_s,lmo_calls,line_search_trials
-100,konnov,calibrated,12,4.4703901108584305e-07,0.005475200014188886,373,12,converged,0.0,12,3.8629e-07,0.00771,12,361
-200,konnov,calibrated,12,5.377957907024257e-07,0.007976599968969822,378,12,converged,0.0,12,5.4626e-07,0.00425,12,366
-500,konnov,calibrated,12,9.786326162647882e-07,0.00843609997536987,375,12,converged,0.0,12,8.6369e-07,0.01162,12,363
-1000,konnov,calibrated,13,5.239768504927624e-07,0.009112300002016127,433,13,converged,0.0,13,5.3954e-07,0.02827,13,420
