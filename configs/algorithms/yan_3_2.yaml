@@ -1,0 +1,14 @@
+# Independent experiment: F(z)=z, f(x)=x/8, beta=L2=1, x1=x0.
+# Numerical coefficients from Yan et al. Example 4.1 with this choice of F.
+theta0: 0.3
+tau: 0.2
+ell: 0.1
+mu: 0.7
+gamma: 1.7
+inertia_cap: 0.6
+inertia_power: 1.1
+rho_slope: 20.0
+rho_offset: 5.0
+f_scale: 0.125
+tol: 1.0e-6
+max_iter: 10000

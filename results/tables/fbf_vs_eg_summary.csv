@@ -1,0 +1,11 @@
+problem,dimension,solver,trial,status,stop_reason,iterations,final_error,elapsed_wall_s,elapsed_cpu_s,operator_calls,projection_calls,final_violation
+coupled_box,1000,FBF,1,converged,error_l2,40,7.888384048126022e-07,0.06874600006267428,0.015625,80,40,0.0
+coupled_box,1000,EG,1,converged,absolute L2 error reached tolerance,56,9.764153373741524e-07,0.04891510005109012,0.046875,112,112,0.0
+coupled_box,1000,EG,2,converged,absolute L2 error reached tolerance,56,9.764153373741524e-07,0.0438390999333933,0.046875,112,112,0.0
+coupled_box,1000,FBF,2,converged,error_l2,40,7.888384048126022e-07,0.024335999973118305,0.03125,80,40,0.0
+coupled_box,1000,FBF,3,converged,error_l2,40,7.888384048126022e-07,0.02757710008881986,0.03125,80,40,0.0
+coupled_box,1000,EG,3,converged,absolute L2 error reached tolerance,56,9.764153373741524e-07,0.06573749997187406,0.015625,112,112,0.0
+coupled_box,1000,EG,4,converged,absolute L2 error reached tolerance,56,9.764153373741524e-07,0.1009673000080511,0.03125,112,112,0.0
+coupled_box,1000,FBF,4,converged,error_l2,40,7.888384048126022e-07,0.22824780002702028,0.03125,80,40,0.0
+coupled_box,1000,FBF,5,converged,error_l2,40,7.888384048126022e-07,0.349044100032188,0.0,80,40,0.0
+coupled_box,1000,EG,5,converged,absolute L2 error reached tolerance,56,9.764153373741524e-07,0.027220799936912954,0.015625,112,112,0.0
