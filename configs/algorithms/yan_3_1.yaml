@@ -1,0 +1,19 @@
+# Cấu hình tham số Yan Alg. 3.1
+theta0: 0.1
+tau: 0.2
+l: 0.7
+mu: 0.91
+step_size_mode: combined
+max_linesearch_steps: 50
+use_inertia: true
+theta_inertial: 0.6
+inertial_exponent: 1.1
+gamma_F: 1.7
+f_contraction: 0.125
+F_type: identity
+F_seed: 42
+rho_a: 20.0
+rho_b: 5.0
+stopping_criterion: error_l2
+tol: 1.0e-6
+max_iter: 500000
