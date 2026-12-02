@@ -199,12 +199,16 @@ class YanAlg31:
         theta_k = self.theta0
         err_0 = self._compute_error_l2(x_curr)
 
-        # Ghi nhận trạng thái iter = 0 (để len(history) - 1 == số vòng lặp thực tế)
-        history: list[dict[str, int | float]] = [
+        res_0 = float(
+            np.linalg.norm(
+                self.problem.feasible.project(x_curr - theta_k * self.problem.operator(x_curr)) - x_curr
+            )
+        )
+        history: list[dict[str, Any]] = [
             {
-                "iter": 0,
+                "iteration": 0,
                 "error_l2": err_0,
-                "residual": float("nan"),
+                "residual": res_0,
                 "theta": float(theta_k),
                 "elapsed_wall_s": 0.0,
             }
@@ -235,7 +239,7 @@ class YanAlg31:
                     err_k = self._compute_error_l2(x_curr)
                     history.append(
                         {
-                            "iter": k,
+                            "iteration": k,
                             "error_l2": err_k,
                             "residual": residual,
                             "theta": float(theta_k),
@@ -272,7 +276,7 @@ class YanAlg31:
                 err_k = self._compute_error_l2(x_curr)
                 history.append(
                     {
-                        "iter": k,
+                        "iteration": k,
                         "error_l2": err_k,
                         "residual": residual,
                         "theta": float(theta_k),

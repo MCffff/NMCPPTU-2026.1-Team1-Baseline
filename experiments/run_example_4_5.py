@@ -1,6 +1,7 @@
 """Kịch bản thực nghiệm Example 4.5"""
 
 import argparse
+import pandas as pd
 from typing import Any
 
 from experiments.run_example_4_4 import (
@@ -72,6 +73,11 @@ def run_experiment(
                 max_iter=dim_max_iter,
                 lipschitz_est=ex_data.lipschitz_estimate,
             )
+
+            pd.DataFrame(result.history).to_csv(
+                f"results/tables/history_{spec.key}_n{dim}.csv", index=False
+            )
+
             row = extract_run_metrics(
                 problem_name=ex_data.problem.name,
                 dimension=dim,
