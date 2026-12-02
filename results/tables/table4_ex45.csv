@@ -1,0 +1,5 @@
+problem,dimension,algorithm,status,converged,iterations,elapsed_wall_s,final_error,operator_calls,projection_calls,final_violation,stop_reason
+Example_4_5_n100,100,Yan Alg. 3.1,max_iter,False,100000,9.395261,5.470930194659513e-05,200000,200000,0.0,reached max_iter=100000
+Example_4_5_n200,200,Yan Alg. 3.1,max_iter,False,100000,8.927253,8.151351578814097e-05,200000,200000,0.0,reached max_iter=100000
+Example_4_5_n500,500,Yan Alg. 3.1,max_iter,False,400000,193.641902,3.347668610117099e-05,800000,800000,0.0,reached max_iter=400000
+Example_4_5_n1500,1500,Yan Alg. 3.1,max_iter,False,1000000,1475.937875,2.366004633157758e-05,2000000,2000000,0.0,reached max_iter=1000000

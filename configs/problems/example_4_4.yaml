@@ -1,0 +1,59 @@
+# Cấu hình bài toán Example 4.4 
+
+name: Example_4_4_Pseudomonotone_Box
+dimensions: [1000]
+plot_dimension: 1000
+box_lower: -0.5
+box_upper: 0.5
+skew_norm: 5.0
+diag_shift: 0.1
+x0_value: 0.5
+x_star_value: 0.0
+seed: 42
+
+tol: 1.0e-6
+max_iter: 500000
+
+algorithm_overrides:
+  fw_single:
+    gamma: 1.0
+  fw_boosted:
+    gamma: 1.0
+    K: 5
+    tau: 0.9
+  yan_3_1:
+    theta0: 0.1
+    tau: 0.2
+    l: 0.7
+    mu: 0.91
+    gamma_F: 1.7
+    f_contraction: 0.125
+    F_type: identity
+    theta_inertial: 0.6
+    inertial_exponent: 1.1
+    rho_a: 20.0
+    rho_b: 5.0
+    use_inertia: true
+    step_size_mode: combined
+    max_linesearch_steps: 50
+    stopping_criterion: error_l2
+  yan_3_2:
+    theta0: 0.3
+    tau: 0.2
+    l: 0.1
+    mu: 0.70
+    gamma_F: 1.7
+    f_contraction: 0.125
+    F_type: identity
+    theta_inertial: 0.6
+    inertial_exponent: 1.1
+    rho_a: 20.0
+    rho_b: 5.0
+    use_inertia: true
+    step_size_mode: combined
+    max_linesearch_steps: 50
+    stopping_criterion: error_l2
+
+output_table: results/tables/table3_ex44.csv
+output_fig_iter: results/figures/fig6_ex44.png
+output_fig_time: results/figures/fig7_ex44.png
