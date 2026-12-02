@@ -3,6 +3,7 @@
 import argparse
 import importlib
 import inspect
+import pandas as pd
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -284,6 +285,11 @@ def run_experiment(
                 max_iter=max_iter,
                 lipschitz_est=ex_data.lipschitz_estimate,
             )
+
+            pd.DataFrame(result.history).to_csv(
+                f"results/tables/history_{spec.key}_n{dim}.csv", index=False
+            )
+
             row = extract_run_metrics(
                 problem_name=ex_data.problem.name,
                 dimension=dim,
@@ -308,7 +314,7 @@ def run_experiment(
             results_by_alg=plot_histories,
             output_path=cfg.get("output_fig_iter", "results/figures/fig6_ex44.png"),
             title=title,
-            x_key="iter",
+            x_key="iteration",
             x_label="Iteration k",
             y_transform="log",
             tol=tol,

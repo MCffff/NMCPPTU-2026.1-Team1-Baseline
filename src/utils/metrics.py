@@ -84,7 +84,7 @@ def plot_convergence_curves(
     results_by_alg: dict[str, SolverResult],
     output_path: str | Path,
     title: str,
-    x_key: str = "iter",
+    x_key: str = "iteration",
     x_label: str = "Iteration k",
     y_transform: str = "log",
     tol: float | None = None,

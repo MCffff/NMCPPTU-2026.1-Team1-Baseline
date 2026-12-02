@@ -1,2 +1,2 @@
 problem,dimension,algorithm,status,converged,iterations,elapsed_wall_s,final_error,operator_calls,projection_calls,final_violation,stop_reason
-Example_4_4_n1000,1000,Yan Alg. 3.1,converged,True,48529,52.141856,9.99977384913088e-07,97058,97058,0.0,error_l2 <= 1e-06
+Example_4_4_n1000,1000,Yan Alg. 3.1,converged,True,48529,43.994355,9.99977384913088e-07,97058,97058,0.0,error_l2 <= 1e-06
