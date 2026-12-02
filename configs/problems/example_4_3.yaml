@@ -1,0 +1,8 @@
+dimension: 1000
+seed: 42
+# Independent instance preserved in the research archive.
+matrix_sha256: 7c50b3fc1ff4ff3e7329aa03aa3c98e4bf32707f5ce3fc62e8e3d24d00213dde
+tolerances: [1.0e-5, 1.0e-6]
+max_iter: 500000
+history_stride: 50
+paper_table_2: {iterations: 165108, final_error: 1.000e-5, reported_time_s: 854.518}
