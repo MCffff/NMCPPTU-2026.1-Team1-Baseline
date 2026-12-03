@@ -1,0 +1,64 @@
+# Cấu hình bài toán Example 4.5 
+
+name: Example_4_5_Scaled_Simplex_Zigzag
+dimensions: [100, 200, 500, 1500]
+plot_dimension: 100
+simplex_scale_factor: 1.0
+s_diag_start: 3.0
+s_diag_end: 1.0
+a_offdiag: 8.0
+x_star_value: 0.45
+x0_first_coeff: 0.95
+x0_second_coeff: 0.02
+
+tol: 1.0e-5
+max_iter: 100000
+max_iter_by_dim:
+  100: 100000
+  200: 100000
+  500: 400000
+  1500: 1000000
+
+algorithm_overrides:
+  fw_single:
+    gamma: 1.0
+  fw_boosted:
+    gamma: 1.0
+    K: 5
+    tau: 0.9
+  yan_3_1:
+    theta0: 0.1
+    tau: 0.2
+    l: 0.7
+    mu: 0.91
+    gamma_F: 1.7
+    f_contraction: 0.125
+    F_type: identity
+    theta_inertial: 0.6
+    inertial_exponent: 1.1
+    rho_a: 15.0
+    rho_b: 5.0
+    use_inertia: true
+    step_size_mode: combined
+    max_linesearch_steps: 50
+    stopping_criterion: error_l2
+  yan_3_2:
+    theta0: 0.1
+    tau: 0.2
+    l: 0.1
+    mu: 0.70
+    gamma_F: 1.7
+    f_contraction: 0.125
+    F_type: identity
+    theta_inertial: 0.6
+    inertial_exponent: 1.1
+    rho_a: 20.0
+    rho_b: 5.0
+    use_inertia: true
+    step_size_mode: combined
+    max_linesearch_steps: 50
+    stopping_criterion: error_l2
+
+output_table: results/tables/table4_ex45.csv
+output_fig_iter: results/figures/fig8_ex45.png
+output_fig_time: results/figures/fig9_ex45.png

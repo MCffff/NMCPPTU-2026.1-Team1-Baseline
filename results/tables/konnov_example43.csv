@@ -1,0 +1,3 @@
+dimension,method,variant,tolerance,seed,matrix_sha256,matrix_source,iterations,final_error,wall_time_s,operator_calls,projection_calls,lmo_calls,line_search_trials,status,final_violation,paper_iterations,paper_final_error,paper_reported_time_s
+1000,konnov,strict,1e-05,42,7c50b3fc1ff4ff3e7329aa03aa3c98e4bf32707f5ce3fc62e8e3d24d00213dde,archive,8242,9.987471401577454e-06,34.88358929997776,180578,8242,8242,172336,converged,0.0,165108,1e-05,854.518
+1000,konnov,strict,1e-06,42,7c50b3fc1ff4ff3e7329aa03aa3c98e4bf32707f5ce3fc62e8e3d24d00213dde,archive,9687,9.995042940659735e-07,46.562075400026515,227867,9687,9687,218180,converged,0.0,,,
