@@ -286,10 +286,6 @@ def run_experiment(
                 lipschitz_est=ex_data.lipschitz_estimate,
             )
 
-            pd.DataFrame(result.history).to_csv(
-                f"results/tables/history_{spec.key}_n{dim}.csv", index=False
-            )
-
             row = extract_run_metrics(
                 problem_name=ex_data.problem.name,
                 dimension=dim,
