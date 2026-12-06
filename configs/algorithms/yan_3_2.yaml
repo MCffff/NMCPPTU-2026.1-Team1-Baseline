@@ -1,0 +1,19 @@
+# Example 4.5 overrides theta0, tol and the per-dimension budget in its problem YAML.
+theta0: 0.3
+tau: 0.2
+l: 0.1
+mu: 0.70
+gamma_F: 1.7
+f_contraction: 0.125
+F_type: identity
+F_seed: 42
+theta_inertial: 0.6
+inertial_exponent: 1.1
+rho_a: 20.0
+rho_b: 5.0
+use_inertia: true
+step_size_mode: combined
+max_linesearch_steps: 50
+stopping_criterion: error_l2
+tol: 1.0e-6
+max_iter: 500000

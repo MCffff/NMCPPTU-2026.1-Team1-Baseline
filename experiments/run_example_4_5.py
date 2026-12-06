@@ -74,10 +74,6 @@ def run_experiment(
                 lipschitz_est=ex_data.lipschitz_estimate,
             )
 
-            pd.DataFrame(result.history).to_csv(
-                f"results/tables/history_{spec.key}_n{dim}.csv", index=False
-            )
-
             row = extract_run_metrics(
                 problem_name=ex_data.problem.name,
                 dimension=dim,
@@ -102,7 +98,7 @@ def run_experiment(
             results_by_alg=plot_histories,
             output_path=cfg.get("output_fig_iter", "results/figures/fig8_ex45.png"),
             title=title,
-            x_key="iter",
+            x_key="iteration",
             x_label="Iteration k",
             y_transform="log10",
             tol=tol,
@@ -113,7 +109,7 @@ def run_experiment(
             output_path=cfg.get("output_fig_time", "results/figures/fig9_ex45.png"),
             title=title,
             x_key="elapsed_wall_s",
-            x_label="CPU time (s)",
+            x_label="Wall time (s)",
             y_transform="log10",
             tol=tol,
             legend_mode="plain",
