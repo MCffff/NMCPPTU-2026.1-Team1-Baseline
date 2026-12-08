@@ -9,20 +9,13 @@ from pathlib import Path
 from statistics import median, quantiles
 from time import perf_counter
 
-import yaml
-
 from src.algorithms.extragradient import EGConfig, solve_eg
 from src.algorithms.konnov_2001 import KonnovConfig, solve_konnov
 from src.problems.example_4_2 import example42
+from src.utils.runner import read_config
 
 
-ROOT = Path(__file__).resolve().parents[1]
-CONFIGS = ROOT / "configs"
-KONNOV_LABELS = {
-    "strict": "Konnov (2001)",
-    "calibrated": "Konnov (calibrated)",
-    "over-relaxed": "Konnov (over-relaxed)",
-}
+KONNOV_LABEL = "Konnov (2001)"
 
 
 def read_csv(path):
@@ -37,43 +30,38 @@ def write_csv(path, rows):
         writer.writerows(rows)
 
 
-def plot_curves(curves, figures_dir, tolerance, *, stem, title, natural_log=False, paper_axes=False):
+def plot_curves(curves, figures_dir, tolerance, *, stem, title=None, natural_log=False):
     import matplotlib
 
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    from matplotlib.ticker import MaxNLocator, MultipleLocator
 
     figures_dir.mkdir(parents=True, exist_ok=True)
     for key, label, suffix in (
-        ("iteration", "Iteration k" if paper_axes else "Completed updates", "iteration"),
+        ("iteration", "Iteration $k$", "iteration"),
         ("elapsed_wall_s", "Elapsed wall-clock time (s)", "time"),
     ):
-        fig, ax = plt.subplots(figsize=(7, 4.3), layout="constrained")
+        fig, ax = plt.subplots(figsize=(6.4, 4), layout="constrained", facecolor="white")
         for name, rows, style in curves:
             x = [float(row[key]) for row in rows]
             errors = [float(row["error_l2"]) for row in rows]
+            # Zero has no finite logarithm. Leave a gap without changing the CSV.
             if natural_log:
-                ax.plot(x, [log(error) if error else float("-inf") for error in errors], label=name, **style)
+                ax.plot(x, [log(error) if error else float("nan") for error in errors],
+                        label=name, linewidth=1.8, **style)
             else:
-                ax.semilogy(x, errors, label=name, **style)
+                ax.semilogy(x, errors, nonpositive="mask", label=name, linewidth=1.8, **style)
         target = log(tolerance) if natural_log else tolerance
-        ax.axhline(target, color="0.4", linestyle="--", label=f"Tolerance {tolerance:.0e}")
-        ax.set(xlabel=label, ylabel="ln(L2 error)" if natural_log else "Absolute L2 error", title=title)
-        if paper_axes:
-            limit, spacing = (120, 20) if key == "iteration" else (.020, .002)
-            # Keep the published ranges when the measured runs fit them.
-            if ax.dataLim.xmax <= limit:
-                ax.set_xlim(0, limit)
-                ax.xaxis.set_major_locator(MultipleLocator(spacing))
-            else:
-                ax.set_xlim(0, ax.dataLim.xmax * 1.03)
-                ax.xaxis.set_major_locator(MaxNLocator(nbins=8))
-            ax.set_ylim(1e-7, 10)
-            ax.grid(which="minor", axis="y", linestyle=":", alpha=0.3)
+        ax.axhline(target, color="0.45", linestyle="--", linewidth=1, label=f"Tolerance {tolerance:.0e}")
+        error_label = r"$\|u_k-u^\ast\|_2$"
+        if natural_log:
+            error_label = r"$\ln(\|u_k-u^\ast\|_2)$"
+        ax.set(xlabel=label, ylabel=error_label, xlim=(0, None))
+        if title:
+            ax.set_title(title)
         ax.grid(alpha=0.25)
-        ax.legend(loc="upper right" if paper_axes else "best")
-        fig.savefig(figures_dir / f"{stem}_error_vs_{suffix}.png", dpi=130)
+        ax.legend(loc="upper right")
+        fig.savefig(figures_dir / f"{stem}_error_vs_{suffix}.png", dpi=600)
         plt.close(fig)
 
 
@@ -85,19 +73,18 @@ def plot_history(history_path, figures_dir, tolerance, *, stem, title):
     plot_curves(curves, figures_dir, tolerance, stem=stem, title=title)
 
 
-def plot_baselines(history, figures_dir, tolerance, *, stem, title):
+def plot_baselines(history, figures_dir, tolerance):
     traces = defaultdict(list)
     for row in history:
         if int(row["dimension"]) == 500:
-            traces[row.get("variant") or "eg"].append(row)
+            traces[row["algorithm"]].append(row)
+    if not traces["Extragradient"] or not traces[KONNOV_LABEL]:
+        raise ValueError("the baseline plots require both n=500 histories")
     curves = [
-        ("Extragradient", traces["eg"], {"color": "forestgreen", "linestyle": ":"}),
-        (KONNOV_LABELS["strict"], traces["strict"], {"color": "firebrick", "linestyle": "-."}),
-        (KONNOV_LABELS["calibrated"], traces["calibrated"], {"color": "darkorange", "linestyle": "--"}),
+        ("Extragradient", traces["Extragradient"], {"color": "forestgreen", "linestyle": ":"}),
+        (KONNOV_LABEL, traces[KONNOV_LABEL], {"color": "firebrick", "linestyle": "-."}),
     ]
-    if any(not rows for _, rows, _ in curves):
-        raise ValueError("the baseline plots require all three n=500 histories")
-    plot_curves(curves, figures_dir, tolerance, stem=stem, title=title, paper_axes=True)
+    plot_curves(curves, figures_dir, tolerance, stem="example42_benchmark_n500")
 
 
 def verify_benchmark_threads():
@@ -135,12 +122,12 @@ def error_sequence(result):
 def run_benchmark(tables, eg_config):
     """Measure complete solver calls on shared instances with one history row per update."""
     verify_benchmark_threads()
-    settings = yaml.safe_load((CONFIGS / "algorithms/konnov_2001.yaml").read_text(encoding="utf-8"))
-    setup = yaml.safe_load((CONFIGS / "problems/example_4_2.yaml").read_text(encoding="utf-8"))
-    methods = [("eg", "", "Extragradient", solve_eg, eg_config)]
-    for variant in ("strict", "calibrated"):
-        config = KonnovConfig(**(settings["strict"] | settings[variant] | {"history_stride": 1}))
-        methods.append(("konnov", variant, KONNOV_LABELS[variant], solve_konnov, config))
+    settings = read_config("configs/algorithms/konnov_2001.yaml")
+    setup = read_config("configs/problems/example_4_2.yaml")
+    methods = [
+        ("eg", "", "Extragradient", solve_eg, eg_config),
+        ("konnov", "strict", KONNOV_LABEL, solve_konnov, KonnovConfig(**(settings | {"history_stride": 1}))),
+    ]
 
     warmups, repeats = 2, 10
     summaries, measurements, history = [], [], []
@@ -195,79 +182,61 @@ def main(argv=None):
     parser.add_argument("--output-dir", type=Path, default=Path("results"))
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--method", choices=("eg", "konnov"), default="eg")
-    mode.add_argument("--benchmark", action="store_true", help="benchmark EG and both Konnov configurations")
-    parser.add_argument("--variant", choices=KONNOV_LABELS, help="run one Konnov configuration in isolation")
+    mode.add_argument("--benchmark", action="store_true", help="benchmark EG and Konnov (2001)")
     parser.add_argument("--plot-only", action="store_true", help="plot from saved histories")
     args = parser.parse_args(argv)
-    if args.variant is not None and args.method != "konnov":
-        parser.error("--variant requires --method konnov")
+    if args.method == "konnov" and args.plot_only:
+        parser.error("use --benchmark --plot-only to plot the saved EG and Konnov histories")
 
     tables, figures = args.output_dir / "tables", args.output_dir / "figures"
-    if args.benchmark or args.method == "eg":
-        settings = yaml.safe_load((CONFIGS / "algorithms/extragradient.yaml").read_text(encoding="utf-8"))
-        eg_config = EGConfig(**settings)
-
+    if args.method == "eg":
+        config = EGConfig(**read_config("configs/algorithms/extragradient.yaml"))
     if args.benchmark:
         if not args.plot_only:
-            run_benchmark(tables, eg_config)
-        plot_baselines(read_csv(tables / "example42_benchmark_history.csv"), figures, eg_config.tol,
-                       stem="example42_benchmark_n500", title="Example 4.2, n = 500 (controlled benchmark)")
+            run_benchmark(tables, config)
+        plot_baselines(read_csv(tables / "example42_benchmark_history.csv"), figures, config.tol)
         return 0
 
-    combined = args.method == "konnov" and args.variant is None
     if args.method == "konnov":
-        settings = yaml.safe_load((CONFIGS / "algorithms/konnov_2001.yaml").read_text(encoding="utf-8"))
-        variants = ("strict", "calibrated") if combined else (args.variant,)
-        configs = [(variant, KonnovConfig(**(settings["strict"] | settings[variant]))) for variant in variants]
+        config = KonnovConfig(**read_config("configs/algorithms/konnov_2001.yaml"))
         solve = solve_konnov
         reference = "paper_table_1_konnov"
-        stem = "konnov_example42" if combined else f"konnov_example42_{args.variant}"
-        title = f"{KONNOV_LABELS[args.variant]}, Example 4.2" if not combined else ""
+        stem = "konnov_example42"
     else:
-        configs = [(None, eg_config)]
         solve = solve_eg
         reference = "paper_table_1"
         stem = "eg_example42"
-        title = "Classical Extragradient, Example 4.2"
 
     history_path = tables / f"{stem}_history.csv"
     summaries = []
     if not args.plot_only:
-        setup = yaml.safe_load((CONFIGS / "problems/example_4_2.yaml").read_text(encoding="utf-8"))
+        setup = read_config("configs/problems/example_4_2.yaml")
         history = []
-        for variant, config in configs:
-            for n in setup["dimensions"]:
-                result = solve(example42(n), config)
-                paper = setup[reference][n]
-                identifiers = {"dimension": n, "method": args.method}
-                if variant is not None:
-                    identifiers.update(variant=variant, algorithm=KONNOV_LABELS[variant])
-                summary = {
-                    **identifiers, "iterations": result.iterations, "final_error": result.final_error,
-                    "wall_time_s": result.elapsed_wall_s, "operator_calls": result.operator_calls,
-                    "projection_calls": result.projection_calls, "status": result.status,
-                    "final_violation": result.final_violation, "paper_iterations": paper["iterations"],
-                    "paper_final_error": paper["final_error"], "paper_reported_time_s": paper["reported_time_s"],
-                }
-                if variant is not None:
-                    summary.update(lmo_calls=result.lmo_calls, line_search_trials=result.line_search_trials)
-                summaries.append(summary)
-                history.extend({**identifiers, **row} for row in result.history)
-                print(f"n={n}: {result.status}, {result.iterations} updates, final error {result.final_error:.4e}")
+        for n in setup["dimensions"]:
+            result = solve(example42(n), config)
+            paper = setup[reference][n]
+            identifiers = {"dimension": n, "method": args.method}
+            if args.method == "konnov":
+                identifiers.update(variant="strict", algorithm=KONNOV_LABEL)
+            summary = {
+                **identifiers, "iterations": result.iterations, "final_error": result.final_error,
+                "wall_time_s": result.elapsed_wall_s, "operator_calls": result.operator_calls,
+                "projection_calls": result.projection_calls, "status": result.status,
+                "final_violation": result.final_violation, "paper_iterations": paper["iterations"],
+                "paper_final_error": paper["final_error"], "paper_reported_time_s": paper["reported_time_s"],
+            }
+            if args.method == "konnov":
+                summary.update(lmo_calls=result.lmo_calls, line_search_trials=result.line_search_trials)
+            summaries.append(summary)
+            history.extend({**identifiers, **row} for row in result.history)
+            print(f"n={n}: {result.status}, {result.iterations} updates, final error {result.final_error:.4e}")
 
         tables.mkdir(parents=True, exist_ok=True)
         write_csv(tables / f"{stem}.csv", summaries)
         write_csv(history_path, history)
 
-    tolerance = configs[0][1].tol
-    if combined:
-        eg_history = tables / "eg_example42_history.csv"
-        if not eg_history.is_file():
-            eg_history = ROOT / "results/tables/eg_example42_history.csv"
-        plot_baselines(read_csv(eg_history) + read_csv(history_path), figures, tolerance,
-                       stem="baselines_example42_n500", title="Example 4.2, n = 500")
-    else:
-        plot_history(history_path, figures, tolerance, stem=stem, title=title)
+    if args.method == "eg":
+        plot_history(history_path, figures, config.tol, stem=stem, title="Classical Extragradient, Example 4.2")
     return int(any(row["status"] != "converged" for row in summaries))
 
 

@@ -136,34 +136,24 @@ def test_strict_example42_regression_with_sparse_history(n, updates, error, call
     assert [row["iteration"] for row in result.history] == [0, 10, 20, 30, updates]
 
 
-def test_example42_runner_labels_calibration_and_keeps_eg_outputs_separate(tmp_path):
-    assert main(["--method", "konnov", "--variant", "calibrated", "--output-dir", str(tmp_path)]) == 0
-    table = tmp_path / "tables/konnov_example42_calibrated.csv"
-    rows = read_csv(table)
-    assert [int(row["iterations"]) for row in rows] == [12, 12, 12, 13]
-    assert all(row["status"] == "converged" and row["variant"] == "calibrated" for row in rows)
-    assert (tmp_path / "tables/konnov_example42_calibrated_history.csv").exists()
-    assert not (tmp_path / "tables/eg_example42.csv").exists()
-
-
-def test_example42_canonical_comparison_includes_both_konnov_histories(tmp_path):
+def test_example42_runner_writes_the_konnov_results_and_history(tmp_path):
     assert main(["--method", "konnov", "--output-dir", str(tmp_path)]) == 0
     tables = tmp_path / "tables"
     rows = read_csv(tables / "konnov_example42.csv")
     history = read_csv(tables / "konnov_example42_history.csv")
-    assert {row["algorithm"] for row in rows} == {"Konnov (2001)", "Konnov (calibrated)"}
-    assert [int(row["iterations"]) for row in rows] == [33, 32, 36, 36, 12, 12, 12, 13]
+    assert {row["algorithm"] for row in rows} == {"Konnov (2001)"}
+    assert {row["variant"] for row in rows} == {"strict"}
+    assert [int(row["iterations"]) for row in rows] == [33, 32, 36, 36]
+    assert [int(row["operator_calls"]) for row in rows] == [440, 424, 503, 507]
+    assert not (tables / "eg_example42.csv").exists()
     for row in rows:
         trace = [point for point in history
                  if (point["dimension"], point["variant"]) == (row["dimension"], row["variant"])]
         assert [int(point["iteration"]) for point in trace] == list(range(int(row["iterations"]) + 1))
         assert trace[-1]["error_l2"] == row["final_error"]
-    assert {path.name for path in (tmp_path / "figures").glob("*.png")} == {
-        "baselines_example42_n500_error_vs_iteration.png", "baselines_example42_n500_error_vs_time.png",
-    }
 
 
-def test_example43_plot_only_uses_natural_log_and_highlights_main_tolerance(tmp_path, monkeypatch):
+def test_example43_plot_only_logs_the_main_tolerance(tmp_path, monkeypatch):
     from math import log
 
     from matplotlib.axes import Axes
@@ -194,11 +184,7 @@ def test_example43_plot_only_uses_natural_log_and_highlights_main_tolerance(tmp_
     monkeypatch.setattr(Axes, "plot", record_plot)
     assert run_example_4_3.main(["--plot-only", "--output-dir", str(tmp_path)]) == 0
     assert plots == {
-        "Konnov, tol = 1e-06 (supplementary)": [
-            ([0, 2], [0, log(1e-6)], "linear"),
-            ([0, 3], [0, log(1e-6)], "linear"),
-        ],
-        "Konnov, tol = 1e-05 (main)": [
+        "Konnov (2001)": [
             ([0, 1], [0, log(1e-5)], "linear"),
             ([0, 2], [0, log(1e-5)], "linear"),
         ],
@@ -216,19 +202,19 @@ def test_example42_benchmark_preserves_all_timings_and_plots_nearest_median_runs
     summaries = read_csv(tables / "example42_benchmark.csv")
     samples = read_csv(tables / "example42_benchmark_runs.csv")
     history = read_csv(tables / "example42_benchmark_history.csv")
-    assert len(summaries) == 12 and len(samples) == 120
+    assert len(summaries) == 8 and len(samples) == 80
     assert {row["dimension"] for row in history} == {"500"}
 
     for n in {"100", "200", "500", "1000"}:
         for run in map(str, range(1, 11)):
             round_samples = [row for row in samples if (row["dimension"], row["run"]) == (n, run)]
-            assert {row["position"] for row in round_samples} == {"1", "2", "3"}
-            assert len({row["algorithm"] for row in round_samples}) == 3
+            assert {row["position"] for row in round_samples} == {"1", "2"}
+            assert len({row["algorithm"] for row in round_samples}) == 2
     for row in summaries:
         assert (row["warmups"], row["runs"]) == ("2", "10")
         n, algorithm = row["dimension"], row["algorithm"]
         runs = [run for run in samples if (run["dimension"], run["algorithm"]) == (n, algorithm)]
-        assert len(runs) == 10 and {run["position"] for run in runs} == {"1", "2", "3"}
+        assert len(runs) == 10 and {run["position"] for run in runs} == {"1", "2"}
         times = [float(run["wall_time_s"]) for run in runs]
         midpoint = median(times)
         q1, _, q3 = quantiles(times, n=4, method="inclusive")
